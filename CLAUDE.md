@@ -60,6 +60,6 @@ frontend/
 
 ## Prévu (non implémenté)
 
-`ROADMAP.md` : « Mes demandes » — `GET /api/my-tickets`, `GET /api/tickets/{id}`, `GET /api/tickets/{id}/status`, filtrés côté serveur sur le login de la session, puis exposés à l’agent. Ne pas exposer directement les données GLPI au navigateur.
+`ROADMAP.md` : « Mes demandes » — page de suivi (`GET /api/my-tickets`, `GET /api/tickets/{id}`) avec statuts en langage clair et suivis publics seulement, réponse aux tickets en attente (`POST /api/tickets/{id}/followup`), puis détection des doublons par l’agent. Filtrage côté serveur sur l’id GLPI du demandeur de la session ; ne pas exposer directement les données GLPI au navigateur. Les notifications restent celles de GLPI (e-mail).
 
 `ROADMAP.md` : « Dictée vocale » — bouton micro (`MediaRecorder`), `POST /api/stt` relayé vers un Whisper local compatible OpenAI, section « Dictée » dans l’admin, désactivée par défaut. Pas de `SpeechRecognition` du navigateur (audio envoyé au cloud).

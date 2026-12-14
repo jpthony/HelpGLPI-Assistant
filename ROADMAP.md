@@ -2,33 +2,35 @@
 
 ## Mes demandes
 
-Les fonctionnalités suivantes sont prévues pour compléter le parcours de suivi et de gestion des demandes :
+Objectif : permettre à l’utilisateur de suivre ses tickets sans ouvrir GLPI, avec des informations fiables et compréhensibles. Le suivi passe par une liste dans l’application, pas par des questions posées à l’agent : l’affichage est instantané et le LLM ne risque pas d’inventer un statut.
 
-- **Suivi de l'état d'un ticket** : permettre à l'utilisateur connecté de consulter le statut actuel d'un ticket GLPI (nouveau, en cours, en attente, résolu, fermé, etc.).
-- **Liste des tickets de l'utilisateur connecté** : afficher les demandes créées par le même login que celui de la session active.
-- **Historique des demandes** : garder une vue simple des tickets déjà soumis, avec titre, date, statut et lien vers le ticket GLPI.
-- **Détail d'un ticket** : afficher les informations principales d'un ticket (titre, description, priorité, catégorie, date de création, dernier changement de statut).
-- **Notifications** : signaler les changements de statut importants (par exemple : "Votre ticket a été mis à jour" ou "Le technicien a répondu").
+Ordre conseillé : 1, 2, 3, puis 4.
 
-Ces fonctions peuvent être exposées par une API dédiée côté backend, puis intégrées à l'interface web sous une section "Mes demandes" ou "Suivi de mes tickets".
+### 1. Notifications par e-mail de GLPI (aucun code)
 
-La bonne manière de les implémenter reste de passer par une API backend dédiée, puis de laisser l'agent interroger cette API au nom de l'utilisateur connecté. Exemple de logique cible :
+GLPI prévient déjà le demandeur à la création, à chaque suivi et à chaque changement de statut ; l’application met l’utilisateur SSO en demandeur, il les reçoit donc. Il suffit de vérifier que les notifications sont actives dans GLPI et que les adresses e-mail des utilisateurs remontent bien de l’AD. Aucune notification n’est à développer dans l’application.
 
-- `GET /api/my-tickets` : retourne les tickets du demandeur connecté (ID, titre, statut, date, priorité, lien GLPI).
-- `GET /api/tickets/{id}` : retourne le détail d'un ticket précis.
-- `GET /api/tickets/{id}/status` : retourne uniquement le statut courant et les derniers changements.
-- L'agent reçoit ensuite une instruction du type : "Liste mes tickets et donne-moi leur statut actuel" ; il appelle l'API, traite les résultats et répond en français.
+### 2. Page « Mes demandes »
 
-Cette approche évite d'exposer directement les données GLPI au navigateur et permet de garder le contrôle sur les droits, les filtres et la sécurité.
+- Lien « Mes demandes » dans l’en-tête de la page.
+- Liste des tickets du demandeur : titre, date, statut, dernier message du technicien, lien « Voir dans GLPI ».
+- Statuts traduits en langage clair : « Nouveau » → « Reçu », « En cours » → « Un technicien s’en occupe », « En attente » → « On attend votre réponse », « Résolu » → « Réglé ? », « Clos » → « Terminé ».
+- Seuls les suivis publics sont affichés, jamais les suivis privés ni les tâches internes.
+- `GET /api/my-tickets` : tickets dont l’utilisateur de la session est demandeur, filtrés côté serveur sur son **id GLPI** (celui déjà déterminé à la création d’un ticket), pas sur un nom.
+- `GET /api/tickets/{id}` : détail d’un ticket et ses suivis publics. Le serveur vérifie que l’utilisateur en est bien le demandeur, sinon 404.
+- Les données GLPI ne sont jamais exposées telles quelles au navigateur : le backend ne renvoie que les champs utiles.
 
-Pour être clair sur le fonctionnement attendu : une fois cette fonctionnalité ajoutée, l'utilisateur pourra demander à l'agent des phrases du type :
+### 3. Répondre à un ticket « En attente »
 
-- "Liste-moi mes tickets ouverts" ;
-- "Quels sont mes tickets en cours ?" ;
-- "Quel est le statut de mon ticket n°1234 ?" ;
-- "Donne-moi le résumé de mes demandes en attente".
+- Zone de réponse sur un ticket en attente (avec le micro si la dictée vocale est en place).
+- `POST /api/tickets/{id}/followup` : ajoute un suivi public avec le compte de service, au nom de l’utilisateur, après la même vérification du demandeur. Pièces jointes possibles, avec les mêmes contrôles qu’à la création.
+- C’est l’action de suivi la plus utile : aujourd’hui, l’utilisateur doit passer par GLPI ou par e-mail pour répondre au technicien.
 
-L'agent utilisera alors l'API backend dédiée, qui récupère les tickets du login de la session courante dans GLPI, puis renvoie uniquement les informations autorisées. L’utilisateur ne voit donc pas les tickets des autres personnes, et l'agent ne répond qu'avec les données qui lui sont accessibles.
+### 4. Détection des doublons par l’agent
+
+- Lors d’une nouvelle demande, le serveur ajoute au dossier envoyé au LLM les titres des tickets ouverts de l’utilisateur.
+- Si l’un d’eux semble correspondre, l’agent le signale : « Vous avez déjà une demande en cours pour l’imprimante, voulez-vous y ajouter cette information ? ». L’utilisateur peut alors compléter ce ticket (point 3) au lieu d’en créer un nouveau.
+- Impose de faire évoluer `TECH_CONTRACT`, `normalize()`, `app.js` et le faux LLM de `mock_services.py`.
 
 ## Dictée vocale
 
