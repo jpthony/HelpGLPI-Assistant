@@ -61,3 +61,5 @@ frontend/
 ## Prévu (non implémenté)
 
 `ROADMAP.md` : « Mes demandes » — `GET /api/my-tickets`, `GET /api/tickets/{id}`, `GET /api/tickets/{id}/status`, filtrés côté serveur sur le login de la session, puis exposés à l’agent. Ne pas exposer directement les données GLPI au navigateur.
+
+`ROADMAP.md` : « Dictée vocale » — bouton micro (`MediaRecorder`), `POST /api/stt` relayé vers un Whisper local compatible OpenAI, section « Dictée » dans l’admin, désactivée par défaut. Pas de `SpeechRecognition` du navigateur (audio envoyé au cloud).
